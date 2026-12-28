@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weightbench · CPU model lab</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header><nav>
+<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M0 3h9v9H0zm11 0h9v9h-9zm11 0h9v9h-9zM0 14h9v9H0zm22 0h9v9h-9zM11 20h9v9h-9z"/></svg>Weightbench</div>
+<span class="muted">CPU model lab</span><button id="help">Method &amp; data</button>
+</nav></header>
+<main>
+<section class="intro"><div><small>OPTICAL DIGITS &nbsp; / &nbsp; 64 → 48 → 10</small>
+<h1>Compression benchmark</h1></div>
+<button id="export" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Export run</button></section>
+<form id="controls" class="card">
+<label>Evaluation split<select id="split"><option value="test">Test · 1,797 samples</option><option value="validation">Validation · 639 samples</option></select></label>
+<label for="prune">Sparse pruning <output id="amount" for="prune"></output><input id="prune" type="range" min="0" max="100" value="60"></label>
+<label>Timing rounds<select id="rounds"><option value="12">12 · Quick</option><option selected value="32">32 · Standard</option><option value="80">80 · Extended</option></select></label>
+<button id="run" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8z" fill="currentColor"/></svg>Run benchmark</button>
+</form>
+<div class="status"><span id="status" role="status">Starting CPU worker…</span><span id="parity"></span></div>
+<div id="results" hidden>
+<section class="card compare">
+<div class="scroll">
+<table><thead><tr><th>Model</th><th>File size</th><th>Accuracy</th><th>ECE</th><th>p50 · µs</th><th>p95 · µs</th><th>Logit RMSE</th></tr></thead><tbody id="scores"></tbody></table>
+</div>
+<div class="caption">Select a model to inspect it. Latency is measured per input across 512-input blocks. Lower ECE means closer confidence and accuracy.</div>
+</section>
+<div class="tiles">
+<section class="card panel" id="inspect"></section>
+<section class="card panel">
+<div class="line"><h2>Prediction review</h2><select aria-label="Filter examples" id="filter"></select></div>
+<div id="cases"></div>
+</section>
+</div>
+<div class="tiles">
+<section class="card panel">
+<h2>Calibration</h2><p>Mean confidence and accuracy by confidence range</p>
+<div id="bins"></div>
+</section>
+<section class="card panel">
+<h2>Confusion matrix</h2><p>True digits down the left, predictions across the top</p>
+<div id="matrix"></div>
+</section>
+</div>
+</div>
+<footer>Optdigits · E. Alpaydin &amp; C. Kaynak, 1998 · UCI · CC BY 4.0 <span>Runs locally · JavaScript CPU</span></footer>
+</main>
+<dialog id="method"><form method="dialog"><button>Close</button></form><h2>Method &amp; data</h2>
+<h3>One trained network</h3><p>We divide pixel counts by 16, apply a 48-unit ReLU layer and predict one of ten digits. Adam trained on 3,184 examples. We kept the epoch with the lowest log loss on 639 validation rows. Tune on validation. The 1,797 test rows come from unseen writers. Repeated test exploration can bias choices.</p>
+<h3>Four files</h3><p>Each file includes its header and FP32 biases. Sparse removes the smallest absolute weights per layer and stores CSR indices. INT8 and packed INT4 use symmetric per-output scales. Inference reads the codes directly with floating-point activations and accumulation. No integer hardware acceleration is assumed.</p>
+<h3>Timing and precision</h3><p>We rotate format order, warming up four blocks per model. p50 and p95 summarize block means from normalized inputs through logits. Loading, softmax and evaluation are excluded. Browser timing varies with load and timer precision. Keep this tab active.</p>
+<p>ECE weights absolute confidence gaps by bin frequency. Bins are 10 percentage points wide and include the lower endpoint. The last includes 100%. RMSE is root mean squared error relative to dense. Exact reload compares every logit before and after serialization.</p>
+<h3>Save and repeat</h3><p>Settings persist in this browser when local storage is available. Export run saves a JSON report with all four model binaries. Replay with <code>node src/cli.mjs --replay report.json</code> from the project folder. The model button downloads an individual WBT file.</p>
+<p><a href="https://doi.org/10.24432/C50P49" target="_blank" rel="noreferrer">Optical Recognition of Handwritten Digits</a> by E. Alpaydin and C. Kaynak (1998), UCI Machine Learning Repository. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Counts normalized for training and analysis. Retain attribution with exports.</p>
+</dialog>
+</body></html>
